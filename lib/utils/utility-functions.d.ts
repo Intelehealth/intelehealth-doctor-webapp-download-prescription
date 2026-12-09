@@ -28,8 +28,8 @@ export declare function getSpecialization(attr?: ProviderAttributeModel[]): stri
 /**
  * Checks whether the provider is a NAMCO doctor using the provider name
  * heuristic and their specialization attribute's "Namco" prefix.
-* @param {{ person?: { display?: string }, attributes?: ProviderAttributeModel[] }} provider - Provider profile
-* @return {boolean}
+ * @param {{ person?: { display?: string }, attributes?: ProviderAttributeModel[] }} provider - Provider profile
+ * @return {boolean}
 */
 export declare function isNamcoDoctor(provider?: {
     person?: {
@@ -38,12 +38,12 @@ export declare function isNamcoDoctor(provider?: {
     attributes?: ProviderAttributeModel[];
 }): boolean;
 /**
-Resolve which encounter's prescription the currently logged-in doctor should see in View
-Prescription — their own, and only their own: a normal doctor sees their "Visit Note"
-encounter, a NAMCO doctor sees their own "Specialist Visit Note" encounter. Deliberately
-login-dependent so the two doctors' contributions are never shown blended together.
-* @param {{ encounters?: EncounterModel[] }} visit - The current visit
-* @return {string[]} - Encounter uuids this visit's prescription should be read from
+ * Resolve which encounter's prescription the currently logged-in doctor should see in View
+ * Prescription — their own, and only their own: a normal doctor sees their "Visit Note"
+ * encounter, a NAMCO doctor sees their own "Specialist Visit Note" encounter. Deliberately
+ * login-dependent so the two doctors' contributions are never shown blended together.
+ * @param {{ encounters?: EncounterModel[] }} visit - The current visit
+ * @return {string[]} - Encounter uuids this visit's prescription should be read from
 */
 export declare function getPrescriptionSourceEncounterUuids(visit?: {
     encounters?: EncounterModel[];

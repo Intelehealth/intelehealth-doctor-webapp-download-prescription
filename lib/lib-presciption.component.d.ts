@@ -6,6 +6,7 @@ import { DiagnosisService } from '../lib/services/diagnosis.service';
 import { ProfileService } from '../lib/services/profile.service';
 import { DiagnosisModel, EncounterModel, FollowUpDataModel, MedicineModel, ObsModel, PatientModel, PatientVisitSection, ReferralModel, TestModel, VisitAttributeModel, VisitModel, VitalModel, StandardMedicineModel } from './model/model';
 import { TranslateService } from '@ngx-translate/core';
+import { TestRow } from './utils/test-section';
 import { Observable } from 'rxjs';
 import { EnvConfigService } from './services/env.service';
 import * as i0 from "@angular/core";
@@ -78,6 +79,8 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     advices: ObsModel[];
     additionalInstructions: ObsModel[];
     tests: TestModel[];
+    /** Tests grouped by testing facility, for the "Test" layout. */
+    testRows: TestRow[];
     referrals: ReferralModel[];
     followUp: FollowUpDataModel;
     consultedDoctor: any;
@@ -182,6 +185,14 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     * @returns {void}
     */
     checkIfTestPresent(): void;
+    /**
+     * Show tests as "Test" (Testing Facility | Test), like the doctor's visit summary, instead of
+     * "Investigations". The webapp decides it (Mobilab on and the patient NCD eligible) and passes
+     * it in the dialog data.
+     */
+    get mobilabTestEnabled(): boolean;
+    /** PDF body of the tests section: a Testing Facility | Test table in the "Test" layout, else a list. */
+    renderTestSectionPDF(): any;
     /**
     * Get referrals for the visit
     * @returns {void}
@@ -360,36 +371,7 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
         table: {
             widths: (string | number)[];
             headerRows: number;
-            body: (({
-                image: string;
-                width: number;
-                height: number;
-                border: boolean[];
-                text?: undefined;
-                style?: undefined;
-            } | {
-                text: string;
-                style: string;
-                border: boolean[];
-                image?: undefined;
-                width?: undefined;
-                height?: undefined;
-            })[] | {
-                colSpan: number;
-                table: {
-                    widths: string[];
-                    headerRows: number;
-                    body: any[];
-                };
-                layout: string;
-            }[] | (string | {
-                text: string;
-                style: string;
-                colSpan: number;
-            })[] | {
-                colSpan: number;
-                ul: any[];
-            }[])[];
+            body: any[][];
         };
         layout: {
             defaultBorder: boolean;
@@ -446,36 +428,7 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
                     table: {
                         widths: (string | number)[];
                         headerRows: number;
-                        body: (({
-                            image: string;
-                            width: number;
-                            height: number;
-                            border: boolean[];
-                            text?: undefined;
-                            style?: undefined;
-                        } | {
-                            text: string;
-                            style: string;
-                            border: boolean[];
-                            image?: undefined;
-                            width?: undefined;
-                            height?: undefined;
-                        })[] | {
-                            colSpan: number;
-                            table: {
-                                widths: string[];
-                                headerRows: number;
-                                body: any[];
-                            };
-                            layout: string;
-                        }[] | (string | {
-                            text: string;
-                            style: string;
-                            colSpan: number;
-                        })[] | {
-                            colSpan: number;
-                            ul: any[];
-                        }[])[];
+                        body: any[][];
                     };
                     layout: {
                         defaultBorder: boolean;
