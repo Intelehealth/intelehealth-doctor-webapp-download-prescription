@@ -13,6 +13,7 @@ import { TranslateService,TranslateModule } from '@ngx-translate/core';
 import moment from 'moment';
 import { calculateBMI, getAge, convertCelsiusToFahrenheit, getFieldValueByLanguage, obsParse, getCacheData, isNamcoDoctor, getPrescriptionSourceEncounterUuids } from './utils/utility-functions';
 import { conceptIds, doctorDetails, visitTypes } from './config/constant';
+import { TestRow, toTestRows } from './utils/test-section';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 import * as pdfMake from 'pdfmake/build/pdfmake';
 import { precription } from "./utils/base64"
@@ -67,6 +68,8 @@ export class LibPresciptionComponent implements OnInit,OnDestroy {
   advices: ObsModel[] = [];
   additionalInstructions: ObsModel[] = [];
   tests: TestModel[] = [];
+  /** Tests grouped by testing facility, for the "Test" layout. */
+  testRows: TestRow[] = [];
   referrals: ReferralModel[] = [];
   followUp: FollowUpDataModel;
   consultedDoctor: any;
@@ -507,8 +510,39 @@ ngOnInit(): void {
              this.tests.push(obs);
            }
          });
+         this.testRows = toTestRows(this.tests);
        });
    }
+
+  /**
+   * Show tests as "Test" (Testing Facility | Test), like the doctor's visit summary, instead of
+   * "Investigations". The webapp decides it (Mobilab on and the patient NCD eligible) and passes
+   * it in the dialog data.
+   */
+  get mobilabTestEnabled(): boolean {
+    return !!this.data?.mobilabTestEnabled;
+  }
+
+  /** PDF body of the tests section: a Testing Facility | Test table in the "Test" layout, else a list. */
+  renderTestSectionPDF(): any {
+    if (!this.mobilabTestEnabled) {
+      return { colSpan: 2, ul: [...this.getRecords('test')] };
+    }
+    return {
+      colSpan: 2,
+      table: {
+        widths: ['35%', '65%'],
+        headerRows: 1,
+        body: [
+          [{ text: 'Testing Facility', style: 'tableHeader' }, { text: 'Test', style: 'tableHeader' }],
+          ...(this.testRows.length
+            ? this.testRows.map(r => [r.facility, r.tests.join(', ')])
+            : [[{ text: 'No tests added', colSpan: 2 }, '']])
+        ]
+      },
+      layout: 'lightHorizontalLines'
+    };
+  }
  
    /**
    * Get referrals for the visit
@@ -1371,14 +1405,9 @@ ngOnInit(): void {
           widths: [30, '*'],
           headerRows: 1,
           body: [
-            [ {image: 'test', width: 25, height: 25, border: [false, false, false, true]  }, {text: 'Investigations', style: 'sectionheader', border: [false, false, false, true] }],
+            [ {image: 'test', width: 25, height: 25, border: [false, false, false, true]  }, {text: this.mobilabTestEnabled ? 'Test' : 'Investigations', style: 'sectionheader', border: [false, false, false, true] }],
             [
-              {
-                colSpan: 2,
-                ul: [
-                  ...this.getRecords('test')
-                ]
-              }
+              this.renderTestSectionPDF()
             ]
           ]
         },
