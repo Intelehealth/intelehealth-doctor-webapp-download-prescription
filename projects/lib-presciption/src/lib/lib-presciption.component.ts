@@ -8,11 +8,12 @@ import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { DiagnosisModel, EncounterModel, EncounterProviderModel, FollowUpDataModel, MedicineModel, ObsApiResponseModel, ObsModel, PatientHistoryModel, PatientIdentifierModel, PatientModel, PatientRegistrationFieldsModel, PatientVisitSection, PersonAttributeModel, ProviderAttributeModel, ReferralModel, TestModel, VisitAttributeModel, VisitModel, VitalModel, StandardMedicineModel } from './model/model';
-import { checkIsEnabled, VISIT_SECTIONS } from './utils/visit-sections';
+import { checkIsEnabled, placeAfter, VISIT_SECTIONS } from './utils/visit-sections';
+import { buildBpReadings, BpReading, isBpVital } from './utils/bp-readings';
 import { TranslateService,TranslateModule } from '@ngx-translate/core';
 import moment from 'moment';
 import { calculateBMI, getAge, convertCelsiusToFahrenheit, getFieldValueByLanguage, obsParse, getCacheData, isNamcoDoctor, getPrescriptionSourceEncounterUuids } from './utils/utility-functions';
-import { conceptIds, doctorDetails, visitTypes } from './config/constant';
+import { conceptIds, doctorDetails, visitTypes, NCD_HIGHLIGHT } from './config/constant';
 import { TestRow, toTestRows } from './utils/test-section';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 import * as pdfMake from 'pdfmake/build/pdfmake';
@@ -94,6 +95,13 @@ export class LibPresciptionComponent implements OnInit,OnDestroy {
   
   vitals: VitalModel[] = [];
   hasVitalsEnabled: boolean = false;
+  /** NCD: BP Reading 1..3 + Final Reading (empty for a single-reading visit). */
+  bpReadings: BpReading[] = [];
+  /** Vitals list shown; the single SBP/DBP rows are left out when the BP readings are shown. */
+  shownVitals: VitalModel[] = [];
+  /** Diagnostic tests (Admin > Patient Diagnostics); their results are saved on the Vitals encounter. */
+  diagnostics: VitalModel[] = [];
+  hasDiagnosticsEnabled: boolean = false;
   hasPatientOtherEnabled: boolean = false;
   hasPatientAddressEnabled: boolean = false;
   visitStatus: string;
@@ -135,7 +143,10 @@ ngOnInit(): void {
     }
 
     this.vitals = [...(this.appConfigService.patient_vitals || [])];
+    this.refreshBpReadings();
     this.hasVitalsEnabled = this.appConfigService.patient_vitals_section || false;
+    this.diagnostics = [...(this.appConfigService.patient_diagnostics || [])];
+    this.hasDiagnosticsEnabled = this.appConfigService.patient_diagnostics_section || false;
     this.hasPatientAddressEnabled = this.appConfigService?.patient_reg_address || false;
     this.hasPatientOtherEnabled = this.appConfigService?.patient_reg_other || false;
 
@@ -150,9 +161,11 @@ ngOnInit(): void {
 
      this.pvsConfigs = this.appConfigService.patient_visit_sections?.filter((pvs: { key: string; }) => [
       this.pvsConstant['vitals'].key,
+      this.pvsConstant['diagnostics'].key,
       this.pvsConstant['consultation_details'].key,
       this.pvsConstant['check_up_reason'].key
     ].includes(pvs.key));
+    this.pvsConfigs = placeAfter(this.pvsConfigs, this.pvsConstant['diagnostics'].key, this.pvsConstant['vitals'].key);
 
   }).catch(error => {
     console.error("Failed to load AppConfigService:", error);
@@ -336,6 +349,23 @@ ngOnInit(): void {
          this.vitalObs = enc.obs;
        }
      });
+     this.refreshBpReadings();
+   }
+
+   /** NCD BP readings; when present they replace the single SBP/DBP rows of the vitals list. */
+   /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, when the NCD feature is on. */
+   isNcdHighlight(d: VitalModel): boolean {
+     return !!(this.appConfigService as any)?.ncd_section && (d?.name === 'HbA1c' || d?.key === 'random_blood_sugar');
+   }
+
+   /** HbA1c and RBS (the NCD tests) are shown in bold. */
+   isNcdBold(d: VitalModel): boolean {
+     return d?.name === 'HbA1c' || d?.key === 'random_blood_sugar';
+   }
+
+   refreshBpReadings(): void {
+     this.bpReadings = (this.appConfigService as any)?.ncd_section ? buildBpReadings(this.vitalObs) : [];
+     this.shownVitals = this.bpReadings.length ? this.vitals.filter(v => !isBpVital(v.uuid)) : this.vitals;
    }
  
    /**
@@ -917,9 +947,30 @@ ngOnInit(): void {
         }
         break;
       case visitTypes.VITALS:
-        this.vitals.forEach((v: VitalModel) => {
+        this.shownVitals.forEach((v: VitalModel) => {
           const vitalText = `${v.lang !== null ? this.getLanguageValue(v) : v.name } : ${this.getObsValue(v.uuid, v.key) ? this.getObsValue(v.uuid, v.key) : `No information`}`;
           records.push({ text: [{ text: `${v.lang !== null ? this.getLanguageValue(v) : v.name } : `, bold: true }, `${this.getObsValue(v.uuid, v.key) ? this.getObsValue(v.uuid, v.key) : `No information`}`], margin: [0, 5, 0, 5] });        });
+        if (this.bpReadings.length) {
+          // One unbreakable block, so the "Blood Pressure" heading never sits alone at a page end
+          records.push({
+            listType: 'none',
+            unbreakable: true,
+            stack: [
+              { text: 'Blood Pressure', bold: true, margin: [0, 8, 0, 3] },
+              {
+                ul: this.bpReadings.map(r => ({ text: [{ text: `${r.label} : `, bold: true, background: NCD_HIGHLIGHT }, { text: r.value, bold: true, background: NCD_HIGHLIGHT }], margin: [0, 5, 0, 5] })),
+                margin: [-12, 0, 0, 0] // line the bullets up with the vitals list
+              }
+            ]
+          });
+        }
+        break;
+      case 'Diagnostics':
+        this.diagnostics.forEach((d: VitalModel) => {
+          const value = this.getObsValue(d.uuid, d.key, this.diagnostics);
+          const highlight = this.isNcdHighlight(d) ? { background: NCD_HIGHLIGHT } : {};
+          records.push({ text: [{ text: `${d.lang !== null ? this.getLanguageValue(d) : d.name} : `, bold: true, ...highlight }, { text: `${value ? value : 'No information'}`, bold: this.isNcdBold(d), ...highlight }], margin: [0, 5, 0, 5] });
+        });
         break;
       case 'followUpInstructions':
         if (this.followUpInstructions) {
@@ -973,13 +1024,14 @@ ngOnInit(): void {
   * Get vital value for a given vital uuid
   * @param {string} uuid - Vital uuid
   * @param {string} key - Optional vital key (e.g., 'bmi', 'temp_f')
+  * @param {VitalModel[]} config - Config the uuid belongs to (vitals, or diagnostics), used for BMI
   * @return {any} - Obs value
   */
-  getObsValue(uuid: string, key?: string): any {
+  getObsValue(uuid: string, key?: string, config: VitalModel[] = this.vitals): any {
     const v = this.vitalObs.find(e => e.concept.uuid === uuid);
     let value = v?.value ? ( typeof v.value == 'object') ? v.value?.display : v.value : null;
     if(!value && key === 'bmi') {
-      return calculateBMI(this.vitals, this.vitalObs);
+      return calculateBMI(config, this.vitalObs);
     }
     // Convert temperature from Celsius to Fahrenheit if key contains 'temp'
     if (value && key && key.toLowerCase().includes('temp')) {
@@ -1267,7 +1319,8 @@ ngOnInit(): void {
     return checkIsEnabled(pvsConfig.key, 
       pvsConfig.is_enabled, {
       visitNotePresent: this.visitNotePresent,
-      hasVitalsEnabled: this.hasVitalsEnabled
+      hasVitalsEnabled: this.hasVitalsEnabled,
+      hasDiagnosticsEnabled: this.hasDiagnosticsEnabled && this.diagnostics.length > 0
     })
   }
 
@@ -1504,11 +1557,14 @@ ngOnInit(): void {
   async generatePdf() {
     try {
       
+      // Same green icon as the on-screen Diagnostics section
+      const diagnosticsIcon: string | null = await fetch('assets/svgs/diagnosis-green.svg').then(r => r.ok ? r.text() : null).catch(() => null);
       const userImg: any = await this.toObjectUrl(`${this.baseUrl}/personimage/${this.patient?.person.uuid}`);
       const logo: any = await this.toObjectUrl(`${this.configPublicURL}${this.logoImageURL}`);
       const checkUpReasonConfig = this.pvsConfigs.find((v) => v.key === this.pvsConstant['check_up_reason'].key);
       
-      const vitalsConfig = this.pvsConfigs.find((v) => v.key === this.pvsConstant['vitals'].key); 
+      const vitalsConfig = this.pvsConfigs.find((v) => v.key === this.pvsConstant['vitals'].key);
+      const diagnosticsConfig = this.pvsConfigs.find((v) => v.key === this.pvsConstant['diagnostics'].key);
 
       let logoImage: any = { text: ''};
       if(logo && !logo?.includes('application/json') && !logo?.includes('text/html')){
@@ -1635,6 +1691,33 @@ ngOnInit(): void {
                             colSpan: 2,
                             ul: [
                               ...this.getRecords('Vitals')
+                            ]
+                          }
+                        ]
+                      ]
+                    },
+                    layout: {
+                      defaultBorder: false
+                    }
+                  },
+                  '',
+                  '',
+                  ''
+                ],
+                [
+                  {
+                    colSpan: 4,
+                    sectionName:'diagnostics',
+                    table: {
+                      widths: [30, '*'],
+                      headerRows: 1,
+                      body: [
+                        [ (diagnosticsIcon ? { svg: diagnosticsIcon, width: 25, height: 25, border: [false, false, false, true] } : { image: 'diagnosis', width: 25, height: 25, border: [false, false, false, true] }), {text: diagnosticsConfig ? this.getLanguageValue(diagnosticsConfig) : 'Diagnostics', style: 'sectionheader', border: [false, false, false, true] }],
+                        [
+                          {
+                            colSpan: 2,
+                            ul: [
+                              ...this.getRecords('Diagnostics')
                             ]
                           }
                         ]
@@ -1880,6 +1963,9 @@ ngOnInit(): void {
 
         if(section[0].sectionName === 'vitals' && (!this.hasVitalsEnabled || !vitalsConfig?.is_enabled )) {
           console.log('Filtering out vitals section');
+          return false;
+        }
+        if(section[0].sectionName === 'diagnostics' && (!this.hasDiagnosticsEnabled || !diagnosticsConfig?.is_enabled || !this.diagnostics.length)) {
           return false;
         }
         if(section[0].sectionName === 'cheifComplaint' && !checkUpReasonConfig?.is_enabled) {

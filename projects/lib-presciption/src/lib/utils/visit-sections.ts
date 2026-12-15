@@ -37,6 +37,15 @@ export const VISIT_SECTIONS = {
     },
 }
 
+/** Move the section with `key` to just after the section with `afterKey` (no change if either is missing). */
+export const placeAfter = <T extends { key: string }>(sections: T[] = [], key: string, afterKey: string): T[] => {
+    const moving = sections.find(s => s.key === key);
+    if (!moving || !sections.some(s => s.key === afterKey)) { return sections; }
+    const rest = sections.filter(s => s !== moving);
+    const at = rest.findIndex(s => s.key === afterKey) + 1;
+    return [...rest.slice(0, at), moving, ...rest.slice(at)];
+};
+
 export const checkIsEnabled = (
     key: string,
     is_enabled = false,
@@ -46,7 +55,7 @@ export const checkIsEnabled = (
     let expanded = true;
 
     // Destructure frequently used fields from otherFields
-    const { visitEnded, visitCompleted, visitNotePresent, hasVitalsEnabled, notes_section, attachment_section } = otherFields;
+    const { visitEnded, visitCompleted, visitNotePresent, hasVitalsEnabled, hasDiagnosticsEnabled, notes_section, attachment_section } = otherFields;
 
     switch (key) {
         case VISIT_SECTIONS['refer_to_specialist'].key:
@@ -56,6 +65,10 @@ export const checkIsEnabled = (
 
         case VISIT_SECTIONS['vitals'].key:
             is_enabled = is_enabled && !!hasVitalsEnabled;
+            break;
+
+        case VISIT_SECTIONS['diagnostics'].key:
+            is_enabled = is_enabled && !!hasDiagnosticsEnabled;
             break;
 
         case VISIT_SECTIONS['additional_notes'].key:

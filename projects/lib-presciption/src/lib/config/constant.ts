@@ -254,3 +254,5 @@ export const WEBRTC = {
 export const visitAttributeTypes = {
   patientCallDuration : '35e64f4a-d0a5-40bc-8010-8c61d52cc4b1'
 }
+/** NCD highlight colour (BP readings, HbA1c, RBS), the same as Visit Summary V2. */
+export const NCD_HIGHLIGHT = '#f3f1ff';
