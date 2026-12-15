@@ -5,6 +5,7 @@ import { VisitService } from '../lib/services/visit.service';
 import { DiagnosisService } from '../lib/services/diagnosis.service';
 import { ProfileService } from '../lib/services/profile.service';
 import { DiagnosisModel, EncounterModel, FollowUpDataModel, MedicineModel, ObsModel, PatientModel, PatientVisitSection, ReferralModel, TestModel, VisitAttributeModel, VisitModel, VitalModel, StandardMedicineModel } from './model/model';
+import { BpReading } from './utils/bp-readings';
 import { TranslateService } from '@ngx-translate/core';
 import { TestRow } from './utils/test-section';
 import { Observable } from 'rxjs';
@@ -102,6 +103,13 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     vitalObs: ObsModel[];
     vitals: VitalModel[];
     hasVitalsEnabled: boolean;
+    /** NCD: BP Reading 1..3 + Final Reading (empty for a single-reading visit). */
+    bpReadings: BpReading[];
+    /** Vitals list shown; the single SBP/DBP rows are left out when the BP readings are shown. */
+    shownVitals: VitalModel[];
+    /** Diagnostic tests (Admin > Patient Diagnostics); their results are saved on the Vitals encounter. */
+    diagnostics: VitalModel[];
+    hasDiagnosticsEnabled: boolean;
     hasPatientOtherEnabled: boolean;
     hasPatientAddressEnabled: boolean;
     visitStatus: string;
@@ -144,6 +152,12 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     * @return {void}
     */
     getVitalObs(encounters: EncounterModel[]): void;
+    /** NCD BP readings; when present they replace the single SBP/DBP rows of the vitals list. */
+    /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, when the NCD feature is on. */
+    isNcdHighlight(d: VitalModel): boolean;
+    /** HbA1c and RBS (the NCD tests) are shown in bold. */
+    isNcdBold(d: VitalModel): boolean;
+    refreshBpReadings(): void;
     /**
     * Check if patient interaction visit attrubute present or not
     * @param {VisitAttributeModel[]} attributes - Array of visit attributes
@@ -308,9 +322,10 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     * Get vital value for a given vital uuid
     * @param {string} uuid - Vital uuid
     * @param {string} key - Optional vital key (e.g., 'bmi', 'temp_f')
+    * @param {VitalModel[]} config - Config the uuid belongs to (vitals, or diagnostics), used for BMI
     * @return {any} - Obs value
     */
-    getObsValue(uuid: string, key?: string): any;
+    getObsValue(uuid: string, key?: string, config?: VitalModel[]): any;
     checkPatientRegField(fieldName: string): boolean;
     get shouldShowProfilePhoto(): boolean;
     getPersonalInfo(): {
@@ -489,19 +504,29 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
                         widths: (string | number)[];
                         headerRows: number;
                         body: (({
+                            svg: string;
+                            width: number;
+                            height: number;
+                            border: boolean[];
+                            image?: undefined;
+                            text?: undefined;
+                            style?: undefined;
+                        } | {
                             image: string;
                             width: number;
                             height: number;
                             border: boolean[];
+                            svg?: undefined;
                             text?: undefined;
                             style?: undefined;
                         } | {
                             text: string;
                             style: string;
                             border: boolean[];
-                            image?: undefined;
+                            svg?: undefined;
                             width?: undefined;
                             height?: undefined;
+                            image?: undefined;
                         })[] | {
                             colSpan: number;
                             ul: any[];

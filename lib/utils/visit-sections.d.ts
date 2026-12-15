@@ -36,6 +36,10 @@ export declare const VISIT_SECTIONS: {
         key: string;
     };
 };
+/** Move the section with `key` to just after the section with `afterKey` (no change if either is missing). */
+export declare const placeAfter: <T extends {
+    key: string;
+}>(sections: T[], key: string, afterKey: string) => T[];
 export declare const checkIsEnabled: (key: string, is_enabled?: boolean, otherFields?: any) => {
     is_enabled: boolean;
     expanded: boolean;
