@@ -14,6 +14,7 @@ import { TranslateService,TranslateModule } from '@ngx-translate/core';
 import moment from 'moment';
 import { calculateBMI, getAge, convertCelsiusToFahrenheit, getFieldValueByLanguage, obsParse, getCacheData, isNamcoDoctor, getPrescriptionSourceEncounterUuids } from './utils/utility-functions';
 import { conceptIds, doctorDetails, visitTypes, NCD_HIGHLIGHT } from './config/constant';
+import { CampEligibility, filterCampNotes, getCampEligibility } from './utils/camp-notes';
 import { TestRow, toTestRows } from './utils/test-section';
 import * as pdfFonts from 'pdfmake/build/vfs_fonts';
 import * as pdfMake from 'pdfmake/build/pdfmake';
@@ -95,11 +96,9 @@ export class LibPresciptionComponent implements OnInit,OnDestroy {
   
   vitals: VitalModel[] = [];
   hasVitalsEnabled: boolean = false;
-  /** NCD: BP Reading 1..3 + Final Reading (empty for a single-reading visit). */
+  campEligibility: CampEligibility = null;
   bpReadings: BpReading[] = [];
-  /** Vitals list shown; the single SBP/DBP rows are left out when the BP readings are shown. */
   shownVitals: VitalModel[] = [];
-  /** Diagnostic tests (Admin > Patient Diagnostics); their results are saved on the Vitals encounter. */
   diagnostics: VitalModel[] = [];
   hasDiagnosticsEnabled: boolean = false;
   hasPatientOtherEnabled: boolean = false;
@@ -196,6 +195,7 @@ ngOnInit(): void {
       this.visitService.fetchVisitDetails(this.baseUrl,uuid).subscribe((visit: VisitModel) => {
         if (visit) {
           this.visit = visit;
+          this.campEligibility = getCampEligibility(visit.encounters);
           this.checkVisitStatus(visit.encounters);
           this.visitService.patientInfo(this.baseUrl,visit.patient.uuid).subscribe((patient: PatientModel) => {
             if (patient) {
@@ -2119,7 +2119,7 @@ ngOnInit(): void {
     const match = specialty
       ? enabled.find(r => r.specialty?.toLowerCase() === specialty.toLowerCase() || specialty?.toLowerCase().includes(r.specialty.toLowerCase()))
       : null;
-    return match ? match.notes || [] : [];
+    return match ? filterCampNotes(match.notes || [], this.campEligibility) : [];
   }
 }
  
