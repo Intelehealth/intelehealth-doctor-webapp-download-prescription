@@ -1,6 +1,6 @@
 {
   "name": "lib-presciption",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "peerDependencies": {
     "@angular/animations": "^16.2.0",
     "@angular/common": "^16.2.0",

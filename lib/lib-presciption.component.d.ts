@@ -7,6 +7,7 @@ import { ProfileService } from '../lib/services/profile.service';
 import { DiagnosisModel, EncounterModel, FollowUpDataModel, MedicineModel, ObsModel, PatientModel, PatientVisitSection, ReferralModel, TestModel, VisitAttributeModel, VisitModel, VitalModel, StandardMedicineModel } from './model/model';
 import { BpReading } from './utils/bp-readings';
 import { TranslateService } from '@ngx-translate/core';
+import { CampEligibility } from './utils/camp-notes';
 import { TestRow } from './utils/test-section';
 import { Observable } from 'rxjs';
 import { EnvConfigService } from './services/env.service';
@@ -103,11 +104,9 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     vitalObs: ObsModel[];
     vitals: VitalModel[];
     hasVitalsEnabled: boolean;
-    /** NCD: BP Reading 1..3 + Final Reading (empty for a single-reading visit). */
+    campEligibility: CampEligibility;
     bpReadings: BpReading[];
-    /** Vitals list shown; the single SBP/DBP rows are left out when the BP readings are shown. */
     shownVitals: VitalModel[];
-    /** Diagnostic tests (Admin > Patient Diagnostics); their results are saved on the Vitals encounter. */
     diagnostics: VitalModel[];
     hasDiagnosticsEnabled: boolean;
     hasPatientOtherEnabled: boolean;
