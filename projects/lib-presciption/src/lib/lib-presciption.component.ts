@@ -97,6 +97,7 @@ export class LibPresciptionComponent implements OnInit,OnDestroy {
   vitals: VitalModel[] = [];
   hasVitalsEnabled: boolean = false;
   campEligibility: CampEligibility = null;
+  hasNcdData = false;
   bpReadings: BpReading[] = [];
   shownVitals: VitalModel[] = [];
   diagnostics: VitalModel[] = [];
@@ -196,6 +197,7 @@ ngOnInit(): void {
         if (visit) {
           this.visit = visit;
           this.campEligibility = getCampEligibility(visit.encounters);
+          this.hasNcdData = (visit.encounters || []).some(e => e.encounterType?.display === 'NCD Screening');
           this.checkVisitStatus(visit.encounters);
           this.visitService.patientInfo(this.baseUrl,visit.patient.uuid).subscribe((patient: PatientModel) => {
             if (patient) {
@@ -353,14 +355,14 @@ ngOnInit(): void {
    }
 
    /** NCD BP readings; when present they replace the single SBP/DBP rows of the vitals list. */
-   /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, when the NCD feature is on. */
+   /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, on visits with NCD screening data. */
    isNcdHighlight(d: VitalModel): boolean {
-     return !!(this.appConfigService as any)?.ncd_section && (d?.name === 'HbA1c' || d?.key === 'random_blood_sugar');
+     return !!(this.appConfigService as any)?.ncd_section && this.hasNcdData && (d?.name === 'HbA1c' || d?.key === 'random_blood_sugar');
    }
 
    /** HbA1c and RBS (the NCD tests) are shown in bold. */
    isNcdBold(d: VitalModel): boolean {
-     return d?.name === 'HbA1c' || d?.key === 'random_blood_sugar';
+     return d?.name === 'HbA1c';
    }
 
    refreshBpReadings(): void {
