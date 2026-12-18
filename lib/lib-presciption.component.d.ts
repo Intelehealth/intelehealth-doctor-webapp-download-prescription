@@ -105,6 +105,7 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     vitals: VitalModel[];
     hasVitalsEnabled: boolean;
     campEligibility: CampEligibility;
+    hasNcdData: boolean;
     bpReadings: BpReading[];
     shownVitals: VitalModel[];
     diagnostics: VitalModel[];
@@ -152,7 +153,7 @@ export declare class LibPresciptionComponent implements OnInit, OnDestroy {
     */
     getVitalObs(encounters: EncounterModel[]): void;
     /** NCD BP readings; when present they replace the single SBP/DBP rows of the vitals list. */
-    /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, when the NCD feature is on. */
+    /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, on visits with NCD screening data. */
     isNcdHighlight(d: VitalModel): boolean;
     /** HbA1c and RBS (the NCD tests) are shown in bold. */
     isNcdBold(d: VitalModel): boolean;

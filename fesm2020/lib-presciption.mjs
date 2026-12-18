@@ -1357,6 +1357,7 @@ class LibPresciptionComponent {
         this.vitals = [];
         this.hasVitalsEnabled = false;
         this.campEligibility = null;
+        this.hasNcdData = false;
         this.bpReadings = [];
         this.shownVitals = [];
         this.diagnostics = [];
@@ -1425,6 +1426,7 @@ class LibPresciptionComponent {
             if (visit) {
                 this.visit = visit;
                 this.campEligibility = getCampEligibility(visit.encounters);
+                this.hasNcdData = (visit.encounters || []).some(e => e.encounterType?.display === 'NCD Screening');
                 this.checkVisitStatus(visit.encounters);
                 this.visitService.patientInfo(this.baseUrl, visit.patient.uuid).subscribe((patient) => {
                     if (patient) {
@@ -1582,13 +1584,13 @@ class LibPresciptionComponent {
         this.refreshBpReadings();
     }
     /** NCD BP readings; when present they replace the single SBP/DBP rows of the vitals list. */
-    /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, when the NCD feature is on. */
+    /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, on visits with NCD screening data. */
     isNcdHighlight(d) {
-        return !!this.appConfigService?.ncd_section && (d?.name === 'HbA1c' || d?.key === 'random_blood_sugar');
+        return !!this.appConfigService?.ncd_section && this.hasNcdData && (d?.name === 'HbA1c' || d?.key === 'random_blood_sugar');
     }
     /** HbA1c and RBS (the NCD tests) are shown in bold. */
     isNcdBold(d) {
-        return d?.name === 'HbA1c' || d?.key === 'random_blood_sugar';
+        return d?.name === 'HbA1c';
     }
     refreshBpReadings() {
         this.bpReadings = this.appConfigService?.ncd_section ? buildBpReadings(this.vitalObs) : [];

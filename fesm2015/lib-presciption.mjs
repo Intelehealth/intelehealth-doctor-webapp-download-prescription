@@ -1365,6 +1365,7 @@ class LibPresciptionComponent {
         this.vitals = [];
         this.hasVitalsEnabled = false;
         this.campEligibility = null;
+        this.hasNcdData = false;
         this.bpReadings = [];
         this.shownVitals = [];
         this.diagnostics = [];
@@ -1437,6 +1438,7 @@ class LibPresciptionComponent {
             if (visit) {
                 this.visit = visit;
                 this.campEligibility = getCampEligibility(visit.encounters);
+                this.hasNcdData = (visit.encounters || []).some(e => { var _a; return ((_a = e.encounterType) === null || _a === void 0 ? void 0 : _a.display) === 'NCD Screening'; });
                 this.checkVisitStatus(visit.encounters);
                 this.visitService.patientInfo(this.baseUrl, visit.patient.uuid).subscribe((patient) => {
                     var _a, _b, _c, _d;
@@ -1598,14 +1600,14 @@ class LibPresciptionComponent {
         this.refreshBpReadings();
     }
     /** NCD BP readings; when present they replace the single SBP/DBP rows of the vitals list. */
-    /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, when the NCD feature is on. */
+    /** NCD tests highlighted like Visit Summary V2: HbA1c and RBS, on visits with NCD screening data. */
     isNcdHighlight(d) {
         var _a;
-        return !!((_a = this.appConfigService) === null || _a === void 0 ? void 0 : _a.ncd_section) && ((d === null || d === void 0 ? void 0 : d.name) === 'HbA1c' || (d === null || d === void 0 ? void 0 : d.key) === 'random_blood_sugar');
+        return !!((_a = this.appConfigService) === null || _a === void 0 ? void 0 : _a.ncd_section) && this.hasNcdData && ((d === null || d === void 0 ? void 0 : d.name) === 'HbA1c' || (d === null || d === void 0 ? void 0 : d.key) === 'random_blood_sugar');
     }
     /** HbA1c and RBS (the NCD tests) are shown in bold. */
     isNcdBold(d) {
-        return (d === null || d === void 0 ? void 0 : d.name) === 'HbA1c' || (d === null || d === void 0 ? void 0 : d.key) === 'random_blood_sugar';
+        return (d === null || d === void 0 ? void 0 : d.name) === 'HbA1c';
     }
     refreshBpReadings() {
         var _a;
